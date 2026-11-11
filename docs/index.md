@@ -12,6 +12,7 @@ hero:
     - theme: alt
       text: 在 GitHub 查看
       link: https://github.com/xqs-xqs/tech-notes
+    # “AI Coding 作品集”按钮使用 SpecularButton，在 theme/components/Layout.vue 中渲染
 
 features:
   - icon: 🛠️

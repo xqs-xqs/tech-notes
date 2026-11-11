@@ -121,7 +121,9 @@ function initOGL() {
   uniforms = {
     iResolution:     { value: [container.clientWidth, container.clientHeight] },
     iTime:           { value: 0 },
-    uTimeSpeed:      { value: 0.12 },
+    // 速度调节：uTimeSpeed 是整体时间流速，色块漂移、旋转、扭曲都会跟着变快变慢（如 0.06 减半，0.24 加倍）
+    //          uWarpSpeed 只控制波浪扭曲的速度，想让色彩流动更"晃"可单独调大
+    uTimeSpeed:      { value: 0.9 },
     uColorBalance:   { value: 0 },
     uWarpStrength:   { value: 1 },
     uWarpFrequency:  { value: 2.5 },

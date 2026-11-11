@@ -12,6 +12,7 @@ const containerRef = ref(null)
 const BEAM_WIDTH = 3
 const BEAM_HEIGHT = 30
 const BEAM_NUMBER = 20
+// 速度调节：SPEED 控制光束起伏流动的快慢（如 1 减半，4 加倍）
 const SPEED = 2
 const NOISE_INTENSITY = 1.75
 const SCALE = 0.2

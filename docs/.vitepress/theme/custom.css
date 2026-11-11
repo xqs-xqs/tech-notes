@@ -255,6 +255,31 @@ html:not(.dark):has(.VPHome) .VPFooter .copyright a {
 } /* end @media (min-width: 768px) — home page desktop theme */
 
 /* ══════════════════════════════════════════════════════
+   Hero extra action (SpecularButton)
+   VitePress renders the slot after the .actions row, so make
+   both inline-level to put the button on the same line.
+   Top offset mirrors .actions (padding-top 24/32px, -6px margin,
+   6px .action padding).
+   ══════════════════════════════════════════════════════ */
+.VPHero .main:has(.hero-extra-action) .actions {
+  display: inline-flex;
+  vertical-align: top;
+}
+
+.hero-extra-action {
+  display: inline-block;
+  vertical-align: top;
+  padding-top: 24px;
+  margin-left: 12px;
+}
+
+@media (min-width: 640px) {
+  .hero-extra-action {
+    padding-top: 32px;
+  }
+}
+
+/* ══════════════════════════════════════════════════════
    TextType hero name animation
    Hide the default VitePress hero .name and replace
    with the custom TextType component.
