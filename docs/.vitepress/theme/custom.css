@@ -327,3 +327,11 @@ html:not(.dark) .hero-split-name {
   -webkit-text-fill-color: #1a1a1a !important;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.25), 0 4px 24px rgba(255, 255, 255, 0.15) !important;
 }
+
+/* 嵌套有序列表：第二层显示为 a. b. c.，第三层为 i. ii. iii. */
+.vp-doc ol ol {
+  list-style-type: lower-alpha;
+}
+.vp-doc ol ol ol {
+  list-style-type: lower-roman;
+}
