@@ -136,12 +136,24 @@ const vitePressConfig = defineConfig({
         },
         {
           text: 'AI Coding',
-          collapsed: true,
+          collapsed: false,
           items: [
             { text: '主题总览', link: '/ai/ai-coding/' },
             {
               text: 'AI 协作原则与实践方法论',
               link: '/ai/ai-coding/ai-collaboration-principles'
+            },
+            {
+              text: 'AI Coding 随笔录',
+              link: '/ai/ai-coding/ai-coding-essays'
+            },
+            {
+              text: '如何稳定复现流程为 Skill 或 Prompt',
+              link: '/ai/ai-coding/stable-skill-and-prompt'
+            },
+            {
+              text: '如何高效的阅读 AI 的输出',
+              link: '/ai/ai-coding/reading-ai-output-efficiently'
             }
           ]
         }
