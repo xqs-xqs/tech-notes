@@ -2,7 +2,9 @@
 // Vue port of the "Reflective Card" (React) — metal-plate WebGL sheen, spring
 // tilt, pointer glare and intro animation. The video/webcam reflection pipeline
 // is dropped. By default the card is a solid metal plate; set `glass` to make
-// it a translucent frosted plate that lets the page background through.
+// it a frosted plate: the page background shows through (blurred) and the
+// WebGL layer only draws the moving reflections on top, so tilt, pointer glare
+// and the intro animation behave exactly as on the metal plate.
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 
 // Material presets. Explicit props override the preset values.
@@ -13,6 +15,8 @@ const PRESETS = {
   satin: { metalness: 1, roughness: 0.55, blurStrength: 10, shine: 1.1, glare: 0.65, warp: 0.35, warpScale: 1.2, bevel: 4 },
   // The original component defaults: sharper, mirror-like reflections.
   polished: { metalness: 1, roughness: 0.3, blurStrength: 6, shine: 1, glare: 0.5, warp: 0.6, warpScale: 1, bevel: 3 },
+  // For `glass`: smooth surface (no brushed grain), soft streak + pointer glare.
+  glass: { metalness: 1, roughness: 0.15, blurStrength: 14, shine: 1, glare: 0.8, warp: 0.25, warpScale: 1.4, bevel: 6 },
 }
 
 const props = defineProps({
@@ -67,6 +71,32 @@ const THEMES = {
   },
 }
 
+// Applied on top of THEMES when `glass` is set. The glass needs enough white
+// (light) or smoke (dark) to stay readable and separate from a busy backdrop;
+// the bright rim and a hue-tinted shadow are what keep it from melting into
+// the background.
+const GLASS_THEMES = {
+  dark: {
+    '--rc-glass': 'rgba(24, 24, 30, 0.52)',
+    '--rc-sheen': '0.55',
+    '--rc-shadow': '0 24px 48px -22px rgba(0, 0, 0, 0.85), 0 8px 20px -12px rgba(0, 0, 0, 0.6)',
+    '--rc-rim': 'rgba(255, 255, 255, 0.12)',
+    '--rc-rim-highlight': 'rgba(255, 255, 255, 0.22)',
+  },
+  light: {
+    '--rc-glass': 'rgba(255, 255, 255, 0.4)',
+    '--rc-sheen': '0.85',
+    '--rc-shadow': '0 24px 48px -24px rgba(46, 16, 101, 0.5), 0 8px 20px -12px rgba(46, 16, 101, 0.28)',
+    '--rc-ink': '#1c1230',
+    '--rc-muted': 'rgba(28, 18, 48, 0.66)',
+    '--rc-tile': 'linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.5) 100%)',
+    '--rc-tile-edge': 'rgba(46, 16, 101, 0.08)',
+    '--rc-tile-shadow': '0 4px 10px -5px rgba(46, 16, 101, 0.3)',
+    '--rc-rim': 'rgba(255, 255, 255, 0.6)',
+    '--rc-rim-highlight': 'rgba(255, 255, 255, 0.95)',
+  },
+}
+
 const VIEW_DISTANCE = 900
 const INTRO_MS = 1400
 
@@ -98,6 +128,7 @@ uniform float uBevel;
 uniform float uGlare;
 uniform vec2 uPointer;
 uniform float uTheme;
+uniform float uGlass;
 
 const float VIEW = ${VIEW_DISTANCE.toFixed(1)};
 
@@ -227,6 +258,13 @@ void main() {
   float glare = (exp(-reach * 1.6) + exp(-reach * 0.35) * 0.15) * glint * uGlare * (1.0 + 0.8 * (grain - 0.5) * brush);
   float highlight = (softbox(q, sigma) * uShine + glare) * mix(0.4, 1.0, uMetal);
 
+  if (uGlass > 0.5) {
+    // Glass: reflections only, as premultiplied light over the frosted CSS body.
+    float a = clamp(highlight * 0.6, 0.0, 1.0);
+    fragColor = vec4(uTint * a, a) * coverage;
+    return;
+  }
+
   vec3 dark = vec3(0.005, 0.005, 0.006) + uTint * (scene * 0.05 * uMetal + highlight * 0.36);
   vec3 light = uTint * (vec3(0.83, 0.83, 0.85) * (1.0 - 0.45 * uMetal * (1.0 - clamp(scene, 0.0, 1.0))) + highlight * 0.35);
   vec3 color = mix(dark, light, uTheme);
@@ -345,6 +383,7 @@ const createRenderer = canvas => {
     gl.uniform1f(u.uGlare, glare)
     gl.uniform2f(u.uPointer, pointerX, pointerY)
     gl.uniform1f(u.uTheme, settings.theme)
+    gl.uniform1f(u.uGlass, settings.glass)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 
@@ -360,7 +399,12 @@ const createRenderer = canvas => {
   return { render, dispose }
 }
 
-const palette = computed(() => (props.theme === 'light' ? 'light' : 'dark'))
+// The page theme (and so `theme`) is only known on the client; SSR always
+// renders the light palette. Using the real theme during hydration is a
+// mismatch Vue leaves unpatched in production (the inline CSS vars would stay
+// light on a dark page), so render light until mounted, then switch.
+const hydrated = ref(false)
+const palette = computed(() => (hydrated.value && props.theme !== 'light' ? 'dark' : 'light'))
 
 const pick = key => props[key] ?? (PRESETS[props.preset] || PRESETS.brushed)[key]
 
@@ -378,12 +422,14 @@ const settings = computed(() => ({
   tiltStrength: clamp(props.tiltStrength, 0, 30),
   radius: Math.max(0, props.radius),
   theme: palette.value === 'light' ? 1 : 0,
+  glass: props.glass ? 1 : 0,
 }))
 
 const cardStyle = computed(() => {
   const corner = Math.max(0, props.radius)
   return {
     ...THEMES[palette.value],
+    ...(props.glass ? GLASS_THEMES[palette.value] : {}),
     '--rc-radius': `${corner}px`,
     '--rc-pad': `${Math.round(clamp(corner * 0.8, 16, 22))}px`,
     '--rc-tile-radius': `${Math.round(clamp(corner * 0.5, 8, 14))}px`,
@@ -400,6 +446,7 @@ let cleanup = () => {}
 watch(settings, () => wake())
 
 onMounted(() => {
+  hydrated.value = true
   const root = rootRef.value
   const body = bodyRef.value
   const canvas = canvasRef.value
@@ -706,8 +753,8 @@ onBeforeUnmount(() => cleanup())
 /* Optional translucent variant */
 .reflective-card.is-glass .reflective-card__body {
   background: var(--rc-glass);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
 }
 
 .reflective-card.is-glass .reflective-card__canvas {

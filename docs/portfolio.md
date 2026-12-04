@@ -11,9 +11,12 @@ portfolioSubtitle:
 # 新增作品：复制一项并修改即可
 # - name:        项目名（必填）
 #   description: 一两句话介绍
-#   image:       代表性图片（可选）。放在 docs/public/images/portfolio/ 下，写成 /images/portfolio/xxx.png
+#   image:       封面截图（可选），按 16:10 裁切、顶部对齐。放在 docs/public/images/portfolio/ 下，
+#                写成 /images/portfolio/xxx.png。
+#                有截图 → 带封面的卡片；没有 → 纯文字卡片（两种分开排，有截图的在前）
 #   link:        GitHub 仓库地址（可选，没有就不写，卡片照常显示但不可点击）
 #   tags:        标签（可选）
+#   draft:       true 时不显示（可选），用来先占位、整理好再放出来
 #   icon:        右下角图标（可选）。不写时自动判断：
 #                  link 是 github.com → GitHub 图标；其他链接 → 外链箭头；没有 link → 正方体
 #                可手动指定：github | link | cube | none（不显示），
@@ -25,6 +28,7 @@ projects:
     
   - name: 待整理
     description: 
+    draft: true
     
 ---
 
