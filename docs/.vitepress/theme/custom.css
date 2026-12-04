@@ -294,6 +294,43 @@ html:not(.dark):has(.VPHome) .VPFooter .copyright a {
 } /* end @media (min-width: 768px) — home page desktop theme */
 
 /* ══════════════════════════════════════════════════════
+   Narrow desktop nav (768–1023px, all pages)
+   Title + full search box + 5 menu links + extra menu need ~880px,
+   more than fits, so the last links were clipped. Collapse search to
+   its icon and tighten link spacing.
+   ══════════════════════════════════════════════════════ */
+@media (min-width: 768px) and (max-width: 1023px) {
+  html:has(.VPHome) .VPNavBar .wrapper {
+    padding: 0 16px !important;
+  }
+
+  .VPNavBar .VPNavBarMenuLink {
+    padding: 0 8px;
+  }
+
+  .VPNavBarSearch .DocSearch-Button {
+    width: 36px;
+    min-width: 0;
+    margin-right: 4px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .VPNavBarSearch .DocSearch-Button .DocSearch-Button-Container {
+    justify-content: center;
+  }
+
+  .VPNavBarSearch .DocSearch-Button .DocSearch-Search-Icon {
+    margin: 0;
+  }
+
+  .VPNavBarSearch .DocSearch-Button .DocSearch-Button-Placeholder,
+  .VPNavBarSearch .DocSearch-Button .DocSearch-Button-Keys {
+    display: none !important;
+  }
+}
+
+/* ══════════════════════════════════════════════════════
    Hero extra action (SpecularButton)
    VitePress renders the slot after the .actions row, so make
    both inline-level to put the button on the same line.
