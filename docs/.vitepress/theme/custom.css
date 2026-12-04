@@ -4,47 +4,86 @@
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-/* ── Sidebar typography ── */
-.VPSidebarItem.level-0 > .item > .text {
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--vp-c-text-2);
+/* ══════════════════════════════════════════════════════
+   Sidebar
+   - Same background as the content, separated by a 1px hairline.
+     For a tinted column instead, set --vp-sidebar-bg-color to
+     var(--vp-c-bg-alt).
+   - Groups are separated by whitespace, not divider lines.
+   - Group titles keep their own casing (uppercase only affects the
+     Latin half of mixed CJK titles) and sit darker/bolder than items.
+   - Items use regular weight (CJK at 500 reads heavy), get a padded
+     hit area, and the current page has a single signal: tinted pill +
+     brand text. Line height < item spacing so wrapped titles still
+     read as one item.
+   Selectors are prefixed with .VPSidebar to out-rank VitePress'
+   scoped styles without !important.
+   ══════════════════════════════════════════════════════ */
+:root {
+  --vp-sidebar-bg-color: var(--vp-c-bg);
 }
 
-.VPSidebarItem.level-1 .text {
+@media (min-width: 960px) {
+  .VPSidebar {
+    border-right: 1px solid var(--vp-c-divider);
+  }
+}
+
+.VPSidebar .nav .group + .group {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.VPSidebar .group .VPSidebarItem.level-0 {
+  padding-bottom: 20px;
+}
+
+.VPSidebar .group .VPSidebarItem.level-0.collapsed {
+  padding-bottom: 6px;
+}
+
+/* Group title */
+.VPSidebar .VPSidebarItem.level-0 > .item > .text {
   font-size: 14px;
-  line-height: 1.65;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
 }
 
-/* ── Sidebar link hover ── */
-.VPSidebarItem.level-1 .link,
-.VPSidebarItem.level-2 .link {
+/* Items */
+.VPSidebar .VPSidebarItem:not(.level-0) > .item > .link {
+  margin: 1px -10px;
+  padding: 0 10px;
   border-radius: 6px;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition: background-color 0.2s ease;
 }
 
-.VPSidebarItem.level-1 .link:hover,
-.VPSidebarItem.level-2 .link:hover {
+.VPSidebar .VPSidebarItem:not(.level-0) > .item > .link > .text {
+  padding: 6px 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 21px;
+}
+
+.VPSidebar .VPSidebarItem:not(.level-0):not(.is-active).is-link > .item > .link:hover {
   background-color: var(--vp-c-default-soft);
 }
 
-/* ── Active item ── */
-.VPSidebarItem.is-active > .item > .link {
-  background-color: var(--vp-c-brand-soft) !important;
-  border-radius: 6px;
+.VPSidebar .VPSidebarItem:not(.level-0):not(.is-active).is-link > .item > .link:hover > .text {
+  color: var(--vp-c-text-1) !important;
 }
 
-.VPSidebarItem.is-active > .item > .link .text {
-  color: var(--vp-c-brand-1) !important;
+/* Current page */
+.VPSidebar .VPSidebarItem.is-active > .item > .link {
+  background-color: var(--vp-c-brand-soft);
+}
+
+.VPSidebar .VPSidebarItem.is-active > .item > .link > .text {
+  color: var(--vp-c-brand-1);
   font-weight: 500;
 }
 
-/* Active left indicator bar */
-.VPSidebarItem.is-active > .item > .indicator {
-  background-color: var(--vp-c-brand-1) !important;
-  border-radius: 0 2px 2px 0;
+.VPSidebar .VPSidebarItem > .item > .indicator {
+  display: none;
 }
 
 /* ══════════════════════════════════════════════════════
