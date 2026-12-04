@@ -5,27 +5,472 @@
 }
 
 /* ══════════════════════════════════════════════════════
-   Sidebar
-   - Same background as the content, separated by a 1px hairline.
-     For a tinted column instead, set --vp-sidebar-bg-color to
-     var(--vp-c-bg-alt).
-   - Groups are separated by whitespace, not divider lines.
-   - Group titles keep their own casing (uppercase only affects the
-     Latin half of mixed CJK titles) and sit darker/bolder than items.
-   - Items use regular weight (CJK at 500 reads heavy), get a padded
-     hit area, and the current page has a single signal: tinted pill +
-     brand text. Line height < item spacing so wrapped titles still
-     read as one item.
-   Selectors are prefixed with .VPSidebar to out-rank VitePress'
-   scoped styles without !important.
+   Doc layout — aurora bento (pages with a sidebar, ≥960px)
+   The page is split into a background layer and surfaces on it, so
+   the article is the obvious focus instead of four same-colored
+   regions separated by hairlines:
+   - Shell: an aurora gradient fixed to the viewport, echoing the home
+     page background.
+   - Top bar, sidebar, outline: frosted-glass cards on the shell.
+     The top bar and the outline each have presets, picked by
+     data-topbar / data-outline on <html> (set in config.mts head).
+   - Article: the only solid card, with the strongest shadow.
+   Cards sit on a 12px grid. At ≥1440px the grid stays centred at
+   --vp-layout-max-width and the shell fills the gutters.
+   Scoped to layouts that render a sidebar (.Layout > .VPSidebar):
+   the home pages and sidebar:false docs keep VitePress' layout.
+   Below 960px VitePress' drawer layout is kept; only the sidebar
+   item styles further down apply there.
+   Selectors are prefixed (.Layout / .VPNav / .VPContent.has-sidebar)
+   to out-rank VitePress' scoped [data-v] rules without !important.
    ══════════════════════════════════════════════════════ */
 :root {
-  --vp-sidebar-bg-color: var(--vp-c-bg);
+  --doc-shell-base: #f6f4fb;
+  --doc-shell-aurora:
+    radial-gradient(55vw 60vh at 0% 0%, rgba(236, 72, 153, 0.17), transparent 70%),
+    radial-gradient(55vw 60vh at 100% 0%, rgba(124, 58, 237, 0.16), transparent 70%),
+    radial-gradient(55vw 70vh at 0% 100%, rgba(99, 102, 241, 0.16), transparent 70%),
+    radial-gradient(45vw 60vh at 100% 100%, rgba(56, 189, 248, 0.12), transparent 70%);
+  --doc-glass: rgba(255, 255, 255, 0.55);
+  --doc-glass-edge: rgba(255, 255, 255, 0.85);
+  --doc-glass-shadow: 0 1px 2px rgba(40, 20, 90, 0.04), 0 8px 24px -16px rgba(60, 30, 140, 0.18);
+  --doc-glass-blur: blur(18px) saturate(160%);
+  /* Top bar, "glass" preset (default): light at the top, clearer at
+     the bottom, with a gradient rim. The nav band under the card is
+     cut out, so the article blurs as it scrolls under the card. */
+  --doc-topbar: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.34));
+  --doc-topbar-edge: transparent;
+  --doc-topbar-rim: linear-gradient(120deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.15) 35%, rgba(255, 255, 255, 0.1) 65%, rgba(255, 255, 255, 0.85));
+  --doc-topbar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -12px 24px -18px rgba(124, 58, 237, 0.22), 0 2px 4px rgba(40, 20, 90, 0.04), 0 18px 40px -22px rgba(60, 30, 140, 0.4);
+  --doc-topbar-blur: blur(22px) saturate(190%);
+  --doc-topbar-cutout: transparent; /* #000 = band stays solid under the card */
+  --doc-search: rgba(127, 127, 150, 0.1);
+  --doc-card-edge: rgba(20, 16, 40, 0.06);
+  --doc-card-shadow: 0 1px 2px rgba(40, 20, 90, 0.05), 0 24px 56px -28px rgba(60, 30, 140, 0.28);
+  --doc-gap: 12px;
+  --doc-gutter: max(0px, (100vw - var(--vp-layout-max-width)) / 2);
+}
+
+.dark {
+  --doc-shell-base: #0f0e14;
+  --doc-shell-aurora:
+    radial-gradient(55vw 60vh at 0% 0%, rgba(236, 72, 153, 0.13), transparent 70%),
+    radial-gradient(55vw 60vh at 100% 0%, rgba(124, 58, 237, 0.17), transparent 70%),
+    radial-gradient(55vw 70vh at 0% 100%, rgba(99, 102, 241, 0.13), transparent 70%),
+    radial-gradient(45vw 60vh at 100% 100%, rgba(56, 189, 248, 0.06), transparent 70%);
+  --doc-glass: rgba(255, 255, 255, 0.035);
+  --doc-glass-edge: rgba(255, 255, 255, 0.08);
+  --doc-glass-shadow: none;
+  --doc-topbar: linear-gradient(180deg, rgba(40, 38, 52, 0.55), rgba(30, 28, 40, 0.4));
+  --doc-topbar-rim: linear-gradient(120deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.04) 35%, rgba(255, 255, 255, 0.03) 65%, rgba(255, 255, 255, 0.22));
+  --doc-topbar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -12px 24px -18px rgba(167, 139, 250, 0.25), 0 18px 40px -22px rgba(0, 0, 0, 0.85);
+  --doc-card-edge: rgba(255, 255, 255, 0.07);
+  --doc-card-shadow: 0 24px 56px -28px rgba(0, 0, 0, 0.8);
+}
+
+/* Other top bar presets. Unlike "glass", the band under the card stays
+   solid, so the card only ever shows the aurora behind it. */
+:root[data-topbar="liquid"] {
+  /* Same material as "glass", a little more opaque */
+  --doc-topbar: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.38));
+  --doc-topbar-cutout: #000;
+}
+
+:root.dark[data-topbar="liquid"] {
+  --doc-topbar: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025));
+}
+
+/* "clear": thin white glass with a top highlight; "grain": the same
+   plus a fine noise texture */
+:root[data-topbar="clear"],
+:root[data-topbar="grain"] {
+  --doc-topbar: rgba(255, 255, 255, 0.46);
+  --doc-topbar-edge: rgba(255, 255, 255, 0.75);
+  --doc-topbar-rim: none;
+  --doc-topbar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(40, 20, 90, 0.05), 0 12px 32px -18px rgba(60, 30, 140, 0.32);
+  --doc-topbar-blur: blur(24px) saturate(190%);
+  --doc-topbar-cutout: #000;
+}
+
+:root.dark[data-topbar="clear"],
+:root.dark[data-topbar="grain"] {
+  --doc-topbar: rgba(44, 40, 60, 0.42);
+  --doc-topbar-edge: rgba(255, 255, 255, 0.1);
+  --doc-topbar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px -18px rgba(0, 0, 0, 0.8);
+}
+
+:root[data-topbar="grain"] {
+  --doc-topbar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.07 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), rgba(255, 255, 255, 0.58);
+}
+
+:root.dark[data-topbar="grain"] {
+  --doc-topbar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.06 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), rgba(44, 40, 60, 0.45);
 }
 
 @media (min-width: 960px) {
-  .VPSidebar {
-    border-right: 1px solid var(--vp-c-divider);
+  /* 12px gap + 56px top bar card + 12px gap */
+  .Layout:has(> .VPSidebar) {
+    --vp-nav-height: 80px;
+  }
+
+  body:has(.Layout > .VPSidebar) {
+    background: var(--doc-shell-aurora), var(--doc-shell-base);
+    background-attachment: fixed;
+  }
+
+  /* ── Top bar: a full-width glass card ── */
+  /* The nav band repeats the shell so scrolled text is hidden in the
+     gaps around the card. Under the card it is masked to
+     --doc-topbar-cutout: transparent lets the article show through the
+     card's backdrop blur, #000 keeps the band solid. */
+  .Layout .VPNav .VPNavBar.has-sidebar:not(.home) {
+    background: transparent;
+  }
+
+  .Layout .VPNav .VPNavBar.has-sidebar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--doc-shell-aurora), var(--doc-shell-base);
+    background-attachment: fixed;
+    -webkit-mask: linear-gradient(#000 0 var(--doc-gap), var(--doc-topbar-cutout) var(--doc-gap) calc(var(--doc-gap) + 56px), #000 0);
+    mask: linear-gradient(#000 0 var(--doc-gap), var(--doc-topbar-cutout) var(--doc-gap) calc(var(--doc-gap) + 56px), #000 0);
+  }
+
+  .Layout .VPNav .VPNavBar.has-sidebar .wrapper {
+    padding: var(--doc-gap) calc(var(--doc-gutter) + var(--doc-gap)) 0;
+  }
+
+  .Layout .VPNav .VPNavBar.has-sidebar .container {
+    position: relative;
+    height: 56px;
+    border: 1px solid var(--doc-topbar-edge);
+    border-radius: 16px;
+    background: var(--doc-topbar);
+    box-shadow: var(--doc-topbar-shadow);
+    -webkit-backdrop-filter: var(--doc-topbar-blur);
+    backdrop-filter: var(--doc-topbar-blur);
+  }
+
+  /* Rim light: a 1px gradient ring (--doc-topbar-rim: none hides it) */
+  .Layout .VPNav .VPNavBar.has-sidebar .container::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: 0;
+    padding: 1px;
+    border-radius: 16px;
+    pointer-events: none;
+    background: var(--doc-topbar-rim);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+
+  /* Logo lines up with the sidebar items below it */
+  .Layout .VPNav .VPNavBar.has-sidebar .container > .title {
+    top: 0;
+    left: 0;
+    width: calc(var(--vp-sidebar-width) - var(--doc-gap));
+    height: 54px;
+    padding: 0 21px;
+  }
+
+  .Layout .VPNav .VPNavBarTitle.has-sidebar .title {
+    height: 54px;
+    border-bottom: 0;
+  }
+
+  /* Search starts at the article card's left edge */
+  .Layout .VPNav .VPNavBar.has-sidebar .container > .content {
+    padding-left: calc(var(--vp-sidebar-width) - var(--doc-gap));
+    padding-right: 16px;
+  }
+
+  .Layout .VPNav .VPNavBar.has-sidebar .container .content-body {
+    height: 54px;
+    background: transparent;
+  }
+
+  .Layout .VPNav .VPNavBar.has-sidebar .divider {
+    display: none;
+  }
+
+  .Layout .VPNavBar.has-sidebar .DocSearch-Button {
+    background: var(--doc-search);
+  }
+
+  /* ── Sidebar: glass card ── */
+  .Layout > aside.VPSidebar {
+    top: var(--vp-nav-height);
+    bottom: var(--doc-gap);
+    left: calc(var(--doc-gutter) + var(--doc-gap));
+    width: calc(var(--vp-sidebar-width) - 2 * var(--doc-gap));
+    padding: 18px 22px 32px;
+    border: 1px solid var(--doc-glass-edge);
+    border-radius: 16px;
+    background: var(--doc-glass);
+    box-shadow: var(--doc-glass-shadow);
+    -webkit-backdrop-filter: var(--doc-glass-blur);
+    backdrop-filter: var(--doc-glass-blur);
+  }
+
+  .Layout .VPSidebar .curtain {
+    display: none;
+  }
+
+  /* ── Article: the solid card ── */
+  .VPContent.has-sidebar .VPDoc {
+    padding: 0 var(--doc-gap) var(--doc-gap) 0;
+  }
+
+  .VPContent.has-sidebar .VPDoc .container > .content {
+    min-height: calc(100vh - var(--vp-nav-height) - var(--doc-gap));
+    padding: 52px 64px 96px;
+    border: 1px solid var(--doc-card-edge);
+    border-radius: 18px;
+    background: var(--vp-c-bg);
+    box-shadow: var(--doc-card-shadow);
+  }
+
+  /* Once the card's top edge scrolls under the nav band, the band's
+     straight bottom edge would cut the card, and its side shadow in the
+     12px gaps, square. A sticky strip at the card's top paints the
+     shell back in: into the card's two corners (round cut-outs), and
+     over the gaps on either side, fading out downwards so the side
+     shadow eases in below the top bar instead of starting at a hard
+     edge. */
+  .VPContent.has-sidebar .VPDoc .container > .content::before {
+    --corner: radial-gradient(circle at 100% 100%, transparent 17.5px, #000 18px);
+    --fade: linear-gradient(#000, transparent);
+    content: "";
+    position: sticky;
+    top: var(--vp-nav-height);
+    z-index: 2;
+    display: block;
+    height: 40px;
+    /* Pulled up over padding + 1px border and out over the gaps; the
+       bottom margin gives back the pull minus the strip's own height,
+       so the strip takes no space. */
+    margin: -53px calc(-65px - var(--doc-gap)) 13px;
+    pointer-events: none;
+    background: var(--doc-shell-aurora), var(--doc-shell-base);
+    background-attachment: fixed;
+    -webkit-mask:
+      var(--fade) left top / var(--doc-gap) 100% no-repeat,
+      var(--fade) right top / var(--doc-gap) 100% no-repeat,
+      var(--corner) var(--doc-gap) 0 / 18px 18px no-repeat,
+      radial-gradient(circle at 0 100%, transparent 17.5px, #000 18px) calc(100% - var(--doc-gap)) 0 / 18px 18px no-repeat;
+    mask:
+      var(--fade) left top / var(--doc-gap) 100% no-repeat,
+      var(--fade) right top / var(--doc-gap) 100% no-repeat,
+      var(--corner) var(--doc-gap) 0 / 18px 18px no-repeat,
+      radial-gradient(circle at 0 100%, transparent 17.5px, #000 18px) calc(100% - var(--doc-gap)) 0 / 18px 18px no-repeat;
+  }
+
+  /* ── Outline: glass card; long headings wrap instead of truncating ── */
+  .VPContent.has-sidebar .VPDoc .aside {
+    padding-left: var(--doc-gap);
+    max-width: 244px;
+  }
+
+  .VPContent.has-sidebar .VPDoc .aside-container {
+    width: 232px;
+    padding-top: var(--vp-nav-height);
+  }
+
+  .VPContent.has-sidebar .VPDoc .aside-curtain {
+    display: none;
+  }
+
+  .VPContent.has-sidebar .VPDoc .aside-content {
+    min-height: 0;
+    padding: 18px 16px 16px 8px;
+    border: 1px solid var(--doc-glass-edge);
+    border-radius: 16px;
+    background: var(--doc-glass);
+    box-shadow: var(--doc-glass-shadow);
+    -webkit-backdrop-filter: var(--doc-glass-blur);
+    backdrop-filter: var(--doc-glass-blur);
+  }
+
+  /* ── Outline items ──
+     Larger, darker type than VitePress' 14px text-2 (which the glass
+     card washes out further). The current heading's color follows the
+     sidebar preset (--sb-active-text). Presets via data-outline:
+       pill     (default) current heading in the sidebar's raised pill
+       text     type only, plus VitePress' 2px brand marker
+       timeline headings on a vertical line, current one a filled dot */
+  .VPContent.has-sidebar .VPDocAsideOutline .outline-title {
+    font-size: 15px;
+    color: var(--vp-c-text-1);
+  }
+
+  .VPContent.has-sidebar .VPDocAsideOutline .outline-link {
+    padding: 5px 0;
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--sb-item);
+    white-space: normal;
+  }
+
+  .VPContent.has-sidebar .VPDocAsideOutline .outline-link:hover {
+    color: var(--vp-c-text-1);
+  }
+
+  .VPContent.has-sidebar .VPDocAsideOutline .outline-link.active {
+    color: var(--sb-active-text);
+    font-weight: 600;
+  }
+
+  /* pill */
+  :root:not([data-outline="text"], [data-outline="timeline"]) .VPContent.has-sidebar .VPDoc .aside-content {
+    padding: 18px 20px 16px;
+  }
+
+  :root:not([data-outline="text"], [data-outline="timeline"]) .VPContent.has-sidebar .VPDocAsideOutline .content {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  :root:not([data-outline="text"], [data-outline="timeline"]) .VPContent.has-sidebar .VPDocAsideOutline .outline-marker {
+    display: none;
+  }
+
+  :root:not([data-outline="text"], [data-outline="timeline"]) .VPContent.has-sidebar .VPDocAsideOutline .outline-link {
+    margin: 1px -10px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    transition: color 0.25s, background-color 0.2s, box-shadow 0.2s;
+  }
+
+  :root:not([data-outline="text"], [data-outline="timeline"]) .VPContent.has-sidebar .VPDocAsideOutline .outline-link:not(.active):hover {
+    background: var(--sb-hover);
+  }
+
+  :root:not([data-outline="text"], [data-outline="timeline"]) .VPContent.has-sidebar .VPDocAsideOutline .outline-link.active {
+    background: var(--sb-pill);
+    box-shadow: var(--sb-pill-shadow);
+  }
+
+  /* timeline: dots on top-level headings only */
+  :root[data-outline="timeline"] .VPContent.has-sidebar .VPDocAsideOutline .content {
+    padding-left: 4px;
+    border-left: 0;
+  }
+
+  :root[data-outline="timeline"] .VPContent.has-sidebar .VPDocAsideOutline .outline-marker {
+    display: none;
+  }
+
+  :root[data-outline="timeline"] .VPContent.has-sidebar .VPDocAsideOutline .root {
+    margin-left: 4px;
+    padding-left: 14px;
+    border-left: 1px solid var(--vp-c-divider);
+  }
+
+  :root[data-outline="timeline"] .VPContent.has-sidebar .VPDocAsideOutline .root > li > .outline-link {
+    position: relative;
+    overflow: visible;
+  }
+
+  :root[data-outline="timeline"] .VPContent.has-sidebar .VPDocAsideOutline .root > li > .outline-link::before {
+    content: "";
+    position: absolute;
+    top: 11px;
+    left: -19px;
+    width: 9px;
+    height: 9px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--vp-c-text-3);
+    border-radius: 50%;
+    background: var(--vp-c-bg);
+    transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+  }
+
+  :root[data-outline="timeline"] .VPContent.has-sidebar .VPDocAsideOutline .root > li > .outline-link.active::before {
+    border-color: var(--vp-c-brand-1);
+    background: var(--vp-c-brand-1);
+    box-shadow: 0 0 0 3px var(--vp-c-brand-soft);
+  }
+
+  /* 960–1279px: VitePress replaces the outline with a sticky "本页目录"
+     bar above the article. Keep it beside the sidebar card (not over
+     it) and on the shell, which also hides text scrolling under it. */
+  .Layout .VPLocalNav.has-sidebar:not(.empty) {
+    width: auto;
+    /* From the sidebar card's right edge, so it also covers the gap
+       (and the article card's shadow in it) */
+    margin-left: calc(var(--vp-sidebar-width) - var(--doc-gap));
+    padding-left: var(--doc-gap);
+    border-bottom: 0;
+    background: var(--doc-shell-aurora), var(--doc-shell-base);
+    background-attachment: fixed;
+  }
+}
+
+/* The card's sticky corner strip (above) sits under the "本页目录" bar
+   there, so stick it to the bar's bottom edge (the bar is 47px tall). */
+@media (min-width: 960px) and (max-width: 1279px) {
+  .Layout:has(.VPLocalNav.has-sidebar:not(.empty)) .VPContent.has-sidebar .VPDoc .container > .content::before {
+    top: calc(var(--vp-nav-height) + 47px);
+  }
+}
+
+/* ══════════════════════════════════════════════════════
+   Sidebar items (all widths)
+   - Groups are separated by whitespace, not divider lines.
+   - Group titles keep their own casing (uppercase only affects the
+     Latin half of mixed CJK titles): 15px, 600, primary text color.
+   - Items are 15px in a near-primary color: VitePress' default
+     (14px, text-2 = 78% / 60% opacity) reads small and faint for CJK.
+     Line height < item spacing so wrapped titles read as one item.
+   - The current page is a raised white glass pill, in one of two
+     presets picked by the data-sidebar-active attribute on <html>
+     (set in config.mts head):
+       brand  (default) brand-color text
+       bar    primary text, 3px brand bar on the left
+     Each preset only sets the --sb-active-* variables.
+   - Below 960px the drawer gets the aurora tint so the pill has
+     something to sit on.
+   ══════════════════════════════════════════════════════ */
+:root {
+  --sb-item: rgba(60, 60, 67, 0.86);
+  --sb-hover: rgba(255, 255, 255, 0.5);
+  --sb-pill: rgba(255, 255, 255, 0.85);
+  --sb-pill-shadow: 0 1px 2px rgba(76, 29, 149, 0.08), 0 6px 16px -8px rgba(76, 29, 149, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.95);
+  /* Current page, "brand" preset */
+  --sb-active-text: var(--vp-c-brand-1);
+  --sb-active-bar: transparent;
+  --sb-drawer-base: #fcfbff;
+  --sb-drawer-aurora:
+    radial-gradient(130% 55% at 0% 0%, rgba(236, 72, 153, 0.14), transparent 62%),
+    radial-gradient(110% 50% at 100% 30%, rgba(124, 58, 237, 0.14), transparent 62%),
+    radial-gradient(120% 55% at 20% 100%, rgba(99, 102, 241, 0.12), transparent 62%);
+}
+
+.dark {
+  --sb-item: rgba(255, 255, 245, 0.72);
+  --sb-hover: rgba(255, 255, 255, 0.05);
+  --sb-pill: rgba(255, 255, 255, 0.09);
+  --sb-pill-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+  --sb-drawer-base: #17151f;
+  --sb-drawer-aurora:
+    radial-gradient(130% 55% at 0% 0%, rgba(236, 72, 153, 0.16), transparent 62%),
+    radial-gradient(110% 50% at 100% 30%, rgba(124, 58, 237, 0.2), transparent 62%),
+    radial-gradient(120% 55% at 20% 100%, rgba(99, 102, 241, 0.14), transparent 62%);
+}
+
+:root[data-sidebar-active="bar"] {
+  --sb-active-text: var(--vp-c-text-1);
+  --sb-active-bar: var(--vp-c-brand-1);
+}
+
+@media (max-width: 959px) {
+  .Layout > aside.VPSidebar {
+    background: var(--sb-drawer-aurora), var(--sb-drawer-base);
   }
 }
 
@@ -44,42 +489,63 @@
 
 /* Group title */
 .VPSidebar .VPSidebarItem.level-0 > .item > .text {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--vp-c-text-1);
 }
 
-/* Items */
+.VPSidebar .VPSidebarItem.level-0 > .items {
+  margin-top: 2px;
+}
+
+/* Items: pill-shaped hit area; the negative margin keeps text aligned
+   with the group title while the pill extends past it */
 .VPSidebar .VPSidebarItem:not(.level-0) > .item > .link {
-  margin: 1px -10px;
-  padding: 0 10px;
-  border-radius: 6px;
-  transition: background-color 0.2s ease;
+  margin: 2px -12px;
+  padding: 0 12px;
+  border-radius: 10px;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .VPSidebar .VPSidebarItem:not(.level-0) > .item > .link > .text {
   padding: 6px 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 400;
-  line-height: 21px;
+  line-height: 22px;
+  color: var(--sb-item);
 }
 
 .VPSidebar .VPSidebarItem:not(.level-0):not(.is-active).is-link > .item > .link:hover {
-  background-color: var(--vp-c-default-soft);
+  background: var(--sb-hover);
 }
 
 .VPSidebar .VPSidebarItem:not(.level-0):not(.is-active).is-link > .item > .link:hover > .text {
   color: var(--vp-c-text-1) !important;
 }
 
-/* Current page */
+/* Current page (colors come from the preset variables above) */
 .VPSidebar .VPSidebarItem.is-active > .item > .link {
-  background-color: var(--vp-c-brand-soft);
+  position: relative;
+  background: var(--sb-pill);
+  box-shadow: var(--sb-pill-shadow);
 }
 
-.VPSidebar .VPSidebarItem.is-active > .item > .link > .text {
-  color: var(--vp-c-brand-1);
-  font-weight: 500;
+/* Brand bar for the "bar" preset; transparent otherwise */
+.VPSidebar .VPSidebarItem.is-active > .item > .link::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  width: 3px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 2px;
+  background: var(--sb-active-bar);
+}
+
+.Layout .VPSidebar .VPSidebarItem.is-active.is-link > .item > .link > .text {
+  color: var(--sb-active-text);
+  font-weight: 600;
 }
 
 .VPSidebar .VPSidebarItem > .item > .indicator {
