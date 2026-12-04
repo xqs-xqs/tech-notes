@@ -16,7 +16,21 @@ const vitePressConfig = defineConfig({
   // type 告诉浏览器：这个 favicon 文件的 MIME 类型 是 SVG 图片
   // 如果设置了 base，要使用 /base/favicon.ico，否则浏览器会找不到对应的路径
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/tech-notes/favicon.svg' }]
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/tech-notes/favicon.svg' }],
+    // 文档页样式预设，改下面 script 里引号中的值即可切换（样式在 theme/custom.css）：
+    // sidebarActive 侧栏"当前页"：
+    //   'brand'    白色玻璃药丸 + 品牌色文字（默认）
+    //   'bar'      白色玻璃药丸 + 主文字色 + 左侧品牌色竖条
+    // topbar 顶栏质感：
+    //   'glass'    T5 透明磨砂玻璃，正文滚过顶栏下方时被模糊（默认）
+    //   'liquid'   T2 液态玻璃，同款材质，但顶栏下方垫极光底色、不透出正文
+    //   'clear'    T1 清透玻璃，更透的白 + 顶部高光
+    //   'grain'    T3 磨砂颗粒，细噪点纹理
+    // outline 右侧"本页目录"：
+    //   'pill'     O2 当前标题用侧栏同款白色玻璃胶囊（默认）
+    //   'text'     O1 只加强字号和颜色，保留 VitePress 的品牌色竖线
+    //   'timeline' O4 竖线串圆点，当前标题为实心点
+    ['script', {}, `Object.assign(document.documentElement.dataset, { sidebarActive: 'brand', topbar: 'glass', outline: 'pill' })`]
   ],
 
   // 开启 markdown 文件中数学公式的渲染
