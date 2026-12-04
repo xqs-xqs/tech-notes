@@ -4,12 +4,16 @@ import { useData, withBase } from 'vitepress'
 import ReflectiveCard from './ReflectiveCard.vue'
 
 // Projects come from the page frontmatter (docs/portfolio.md), so adding a
-// card only means adding an entry there.
+// card only means adding an entry there. Entries with `draft: true` are hidden.
 const { frontmatter, isDark } = useData()
 
 const title = computed(() => frontmatter.value.portfolioTitle || '个人 AI Coding 作品集')
 const subtitle = computed(() => frontmatter.value.portfolioSubtitle || '')
-const projects = computed(() => frontmatter.value.projects || [])
+const projects = computed(() => (frontmatter.value.projects || []).filter(project => project && !project.draft))
+// Two card types: projects with a screenshot get a cover card; the rest get a
+// compact text card. They sit in separate grids so every row has one height.
+const mediaProjects = computed(() => projects.value.filter(project => project.image))
+const textProjects = computed(() => projects.value.filter(project => !project.image))
 
 // Bottom-right icon. Set `icon` on a project to override; otherwise:
 //   github.com link → github, any other link → link, no link → cube.
@@ -45,19 +49,21 @@ function resolveImage(src) {
       <p v-if="subtitle" class="portfolio__subtitle">{{ subtitle }}</p>
     </header>
 
-    <div class="portfolio__grid">
+    <!-- Projects with a screenshot: cover card -->
+    <div v-if="mediaProjects.length" class="portfolio__grid">
       <ReflectiveCard
-        v-for="(project, index) in projects"
+        v-for="(project, index) in mediaProjects"
         :key="project.name"
-        class="portfolio-card"
+        class="portfolio-card is-media"
         :href="project.link || ''"
         :theme="isDark ? 'dark' : 'light'"
-        preset="brushed"
-        :intro-delay="index * 110"
-        :radius="24"
-        :tilt-strength="12"
+        glass
+        preset="glass"
+        :intro-delay="index * 90"
+        :radius="20"
+        :tilt-strength="7"
       >
-        <div v-if="project.image" class="card__media">
+        <div class="card__cover">
           <img :src="resolveImage(project.image)" :alt="project.name" loading="lazy" draggable="false" />
         </div>
 
@@ -83,10 +89,54 @@ function resolveImage(src) {
               class="card__icon-img"
               draggable="false"
             />
-            <svg v-else viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <svg v-else viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
               <path v-bind="ICON_PATHS[iconFor(project)]" />
             </svg>
           </span>
+        </div>
+      </ReflectiveCard>
+    </div>
+
+    <!-- Projects without a screenshot: compact text card -->
+    <div v-if="textProjects.length" class="portfolio__grid portfolio__grid--text">
+      <ReflectiveCard
+        v-for="(project, index) in textProjects"
+        :key="project.name"
+        class="portfolio-card is-text"
+        :href="project.link || ''"
+        :theme="isDark ? 'dark' : 'light'"
+        glass
+        preset="glass"
+        :intro-delay="(mediaProjects.length + index) * 90"
+        :radius="20"
+        :tilt-strength="7"
+      >
+        <div class="card__top">
+          <div v-if="project.tags?.length" class="card__tags">
+            <span v-for="tag in project.tags" :key="tag" class="card__tag">{{ tag }}</span>
+          </div>
+          <span
+            v-if="iconFor(project) !== 'none'"
+            class="card__tile"
+            :class="{ 'is-muted': !project.link }"
+            :title="ICON_TITLES[iconFor(project)] || ''"
+          >
+            <img
+              v-if="!ICON_PATHS[iconFor(project)]"
+              :src="resolveImage(iconFor(project))"
+              alt=""
+              class="card__icon-img"
+              draggable="false"
+            />
+            <svg v-else viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path v-bind="ICON_PATHS[iconFor(project)]" />
+            </svg>
+          </span>
+        </div>
+
+        <div class="card__bottom">
+          <h3 class="card__name is-lg">{{ project.name }}</h3>
+          <p v-if="project.description" class="card__desc is-long">{{ project.description }}</p>
         </div>
       </ReflectiveCard>
     </div>
@@ -99,18 +149,18 @@ function resolveImage(src) {
   z-index: 1;
   max-width: 1152px;
   margin: 0 auto;
-  padding: 48px 24px 32px;
+  padding: 48px 24px 64px;
 }
 
 @media (min-width: 768px) {
   .portfolio {
-    padding: 72px 48px 32px;
+    padding: 72px 48px 80px;
   }
 }
 
 @media (min-width: 960px) {
   .portfolio {
-    padding: 80px 64px 32px;
+    padding: 80px 64px 96px;
   }
 }
 
@@ -167,73 +217,112 @@ function resolveImage(src) {
   }
 }
 
-/* Compact cards: 240–300px wide, 4:5 ratio (~300–375px tall).
-   aspect-ratio still lets a card grow if its content needs more room. */
+/* Columns stretch to the container (no fixed max width), so a row never
+   leaves a hole on the right; rows are equal height. */
 .portfolio__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 300px));
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
 }
 
-@media (max-width: 639px) {
+@media (min-width: 640px) {
   .portfolio__grid {
-    grid-template-columns: 1fr;
-    justify-items: center;
-  }
-
-  .portfolio__grid > .portfolio-card {
-    max-width: 320px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* Override ReflectiveCard's height: 100% so aspect-ratio decides the height */
-.portfolio__grid > .portfolio-card {
-  height: auto;
-  align-self: start;
-  aspect-ratio: 4 / 5;
+@media (min-width: 960px) {
+  .portfolio__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
-.card__media {
+/* Cover: the screenshot, inset from the card edge like a framed panel. */
+.card__cover {
+  position: relative;
   flex: none;
-  margin: calc(var(--rc-pad) * -1) calc(var(--rc-pad) * -1) 0;
-  aspect-ratio: 16 / 9;
+  margin: -8px -8px 0;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-bottom: 1px solid var(--rc-rim);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--rc-tile-edge);
 }
 
-.card__media img {
+.card__cover img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: top center;
   pointer-events: none;
 }
 
-/* Title block is pushed to the bottom-left, just above the footer */
 .card__body {
-  margin-top: auto;
-  padding-top: 20px;
+  padding-top: 16px;
 }
 
 .card__name {
   margin: 0;
   color: var(--rc-ink);
-  font-size: 25px;
+  font-size: 18px;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
   text-wrap: balance;
 }
 
 .card__desc {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   color: var(--rc-muted);
-  font-size: 16px;
-  line-height: 1.65;
+  font-size: 14px;
+  line-height: 1.6;
+  text-wrap: pretty;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* Text card: tags + icon tile on top, title and description anchored to the
+   bottom-left with a larger title. */
+.portfolio__grid + .portfolio__grid {
+  margin-top: 24px;
+}
+
+.portfolio-card.is-text {
+  min-height: 200px;
+}
+
+.portfolio-card.is-text :deep(.reflective-card__content) {
+  padding: 22px 24px 24px;
+}
+
+.card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.card__top .card__tags {
+  padding-top: 7px;
+}
+
+.card__bottom {
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.card__name.is-lg {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.card__desc.is-long {
+  margin-top: 8px;
+  -webkit-line-clamp: 3;
 }
 
 .card__footer {
@@ -241,8 +330,9 @@ function resolveImage(src) {
   flex: none;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  margin-top: 22px;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 16px;
 }
 
 .card__tags {
@@ -253,7 +343,7 @@ function resolveImage(src) {
 }
 
 .card__tag {
-  padding: 2px 10px;
+  padding: 1px 9px;
   border-radius: 999px;
   border: 1px solid var(--rc-tile-edge);
   background: var(--rc-tile);
@@ -267,13 +357,13 @@ function resolveImage(src) {
   position: relative;
   box-sizing: border-box;
   display: flex;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   flex: none;
   margin-left: auto;
   align-items: center;
   justify-content: center;
-  border-radius: var(--rc-tile-radius);
+  border-radius: 10px;
   background: var(--rc-tile);
   box-shadow: var(--rc-tile-shadow);
   color: var(--rc-ink);
@@ -284,8 +374,8 @@ function resolveImage(src) {
 }
 
 .card__icon-img {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   object-fit: contain;
   pointer-events: none;
 }
@@ -299,5 +389,20 @@ function resolveImage(src) {
     inset 0 0 0 1px var(--rc-tile-edge),
     inset 0 1px 0 var(--rc-tile-highlight);
   pointer-events: none;
+}
+
+/* Mobile has no Grainient/Beams background (see useIsMobile), so frosted
+   glass would sit on a plain page and vanish: give it a solid surface. */
+@media (max-width: 767px) {
+  .portfolio__grid .portfolio-card.is-glass :deep(.reflective-card__body) {
+    background: var(--vp-c-bg-soft);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .portfolio__grid .portfolio-card.is-glass :deep(.reflective-card__rim) {
+    box-shadow: inset 0 0 0 1px var(--vp-c-divider);
+  }
 }
 </style>
