@@ -8,9 +8,11 @@ import SpecularButton from './SpecularButton.vue'
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { useIsMobile } from '../composables/useIsMobile'
+import { useOutlineFollow } from '../composables/useOutlineFollow'
 
 const { frontmatter, isDark } = useData()
 const isMobile = useIsMobile()
+useOutlineFollow()
 
 // SpecularButton palettes, matched to each home background:
 // - light desktop: frosted white glass over the pink/violet Grainient
