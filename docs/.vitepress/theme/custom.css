@@ -280,12 +280,17 @@
     max-width: 244px;
   }
 
+  /* The outline card is pinned between the top bar and the back-to-top
+     button: a long outline scrolls inside the card (its heading list,
+     see below) instead of pushing the whole card up under the top bar. */
   .VPContent.has-sidebar .VPDoc .aside-container {
     z-index: 3; /* above the card's sticky corner strip */
+    display: flex;
+    flex-direction: column;
     width: 232px;
     padding-top: var(--vp-nav-height);
-    /* A long outline scrolls clear of the back-to-top button */
     padding-bottom: calc(44px + 2 * var(--doc-gap));
+    overflow: hidden;
   }
 
   .VPContent.has-sidebar .VPDoc .aside-curtain {
@@ -301,6 +306,42 @@
     box-shadow: var(--doc-glass-shadow);
     -webkit-backdrop-filter: var(--doc-glass-blur);
     backdrop-filter: var(--doc-glass-blur);
+  }
+
+  /* Card → outline → heading list: each may shrink, so the list gets
+     whatever height is left and scrolls on its own; the title stays. */
+  .VPContent.has-sidebar .VPDoc .aside-content,
+  .VPContent.has-sidebar .VPDoc .VPDocAside,
+  .VPContent.has-sidebar .VPDocAsideOutline.has-outline,
+  .VPContent.has-sidebar .VPDocAsideOutline .content {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+
+  .VPContent.has-sidebar .VPDoc .VPDocAside .spacer {
+    display: none;
+  }
+
+  .VPContent.has-sidebar .VPDocAsideOutline .outline-title {
+    flex: none;
+  }
+
+  /* --outline-fade-top / -bottom are set by useOutlineFollow (0 = faded,
+     1 = solid): the list's edges fade only where more headings are
+     hidden beyond them. */
+  .VPContent.has-sidebar .VPDocAsideOutline .root {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -webkit-mask: linear-gradient(rgba(0, 0, 0, var(--outline-fade-top, 1)), #000 28px, #000 calc(100% - 28px), rgba(0, 0, 0, var(--outline-fade-bottom, 1)));
+    mask: linear-gradient(rgba(0, 0, 0, var(--outline-fade-top, 1)), #000 28px, #000 calc(100% - 28px), rgba(0, 0, 0, var(--outline-fade-bottom, 1)));
+  }
+
+  .VPContent.has-sidebar .VPDocAsideOutline .root::-webkit-scrollbar {
+    display: none;
   }
 
   /* ── Outline items ──
@@ -346,6 +387,13 @@
     display: none;
   }
 
+  /* The pills overhang the text by 10px each side; give the scrolling
+     list that room so it doesn't clip them. */
+  :root:not([data-outline="text"], [data-outline="timeline"]) .VPContent.has-sidebar .VPDocAsideOutline .root {
+    margin: 0 -10px;
+    padding: 0 10px 4px;
+  }
+
   :root:not([data-outline="text"], [data-outline="timeline"]) .VPContent.has-sidebar .VPDocAsideOutline .outline-link {
     margin: 1px -10px;
     padding: 5px 10px;
@@ -364,7 +412,7 @@
 
   /* timeline: dots on top-level headings only */
   :root[data-outline="timeline"] .VPContent.has-sidebar .VPDocAsideOutline .content {
-    padding-left: 4px;
+    padding-left: 0;
     border-left: 0;
   }
 
@@ -372,10 +420,12 @@
     display: none;
   }
 
+  /* The line is a background (it stays put while the list scrolls) and
+     the dots sit inside the padding (the scrolling list clips anything
+     outside it). */
   :root[data-outline="timeline"] .VPContent.has-sidebar .VPDocAsideOutline .root {
-    margin-left: 4px;
-    padding-left: 14px;
-    border-left: 1px solid var(--vp-c-divider);
+    padding-left: 21px;
+    background: linear-gradient(var(--vp-c-divider), var(--vp-c-divider)) 7px 0 / 1px 100% no-repeat;
   }
 
   :root[data-outline="timeline"] .VPContent.has-sidebar .VPDocAsideOutline .root > li > .outline-link {
@@ -387,7 +437,7 @@
     content: "";
     position: absolute;
     top: 11px;
-    left: -19px;
+    left: -18px;
     width: 9px;
     height: 9px;
     box-sizing: border-box;
