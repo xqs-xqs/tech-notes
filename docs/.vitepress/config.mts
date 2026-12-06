@@ -30,7 +30,10 @@ const vitePressConfig = defineConfig({
     //   'pill'     O2 当前标题用侧栏同款白色玻璃胶囊（默认）
     //   'text'     O1 只加强字号和颜色，保留 VitePress 的品牌色竖线
     //   'timeline' O4 竖线串圆点，当前标题为实心点
-    ['script', {}, `Object.assign(document.documentElement.dataset, { sidebarActive: 'brand', topbar: 'glass', outline: 'pill' })`]
+    // backtop 右下角"回到顶部"（样式在 theme/components/BackToTop.vue）：
+    //   'pill'     B3 玻璃胶囊：箭头 + "回到顶部" + 阅读百分比，底部细进度条（默认）
+    //   'square'   B2 玻璃圆角方块 + 沿边框走的进度条
+    ['script', {}, `Object.assign(document.documentElement.dataset, { sidebarActive: 'brand', topbar: 'glass', outline: 'pill', backtop: 'pill' })`]
   ],
 
   // 开启 markdown 文件中数学公式的渲染
