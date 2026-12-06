@@ -284,6 +284,8 @@
     z-index: 3; /* above the card's sticky corner strip */
     width: 232px;
     padding-top: var(--vp-nav-height);
+    /* A long outline scrolls clear of the back-to-top button */
+    padding-bottom: calc(44px + 2 * var(--doc-gap));
   }
 
   .VPContent.has-sidebar .VPDoc .aside-curtain {
